@@ -1,0 +1,463 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head><title>AB SITE | Shop Online</title>
+  <link rel="icon" type="image/png" href="ab-site-favicon.png">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AB SITE | Shop Online</title>
+
+<style>
+*{box-sizing:border-box}
+
+body{
+  margin:0;
+  font-family:Arial,sans-serif;
+  background:#f7f7f7;
+  color:#171717
+}
+header{
+  background:#111;
+  color:white;
+  padding:22px 6%;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:12px
+}
+
+header h1{margin:0;letter-spacing:3px}
+header a{color:white;text-decoration:none}
+
+.hero{
+  text-align:center;
+  background:#e8e8e8;
+  padding:65px 15px
+}
+
+.hero h2{font-size:38px;margin:0 0 12px}
+.hero p{color:#555}
+
+main{padding:30px 6%}
+
+.products{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(210px,1fr));
+  gap:22px
+}
+
+.product{
+  background:white;
+  border-radius:12px;
+  overflow:hidden;
+  padding-bottom:16px;
+  box-shadow:0 2px 12px #00000010
+}
+
+.product img{
+  width:100%;
+  height:240px;
+  object-fit:cover;
+  background:#eee;
+  cursor:pointer
+}
+
+.product h3,.product p,.product select,.product button{
+  margin:10px 14px
+}
+
+.product h3{margin-bottom:5px}
+.price{font-weight:bold}
+
+select,button{
+  padding:11px;
+  border:1px solid #ccc;
+  border-radius:7px
+}
+
+button{
+  background:#111;
+  color:white;
+  cursor:pointer
+}
+
+button:hover{background:#444}
+
+.cart{
+  background:white;
+  padding:18px;
+  border-radius:12px;
+  margin-top:35px
+}
+
+.cart-item{
+  display:flex;
+  justify-content:space-between;
+  gap:10px;
+  border-bottom:1px solid #ddd;
+  padding:10px 0
+}
+
+footer{
+  text-align:center;
+  padding:25px;
+  background:#111;
+  color:white;
+  margin-top:40px
+}
+
+#status{color:#666}
+
+/* PRODUCT PICTURE GALLERY */
+
+.gallery-overlay{
+  display:none;
+  position:fixed;
+  inset:0;
+  background:#000c;
+  z-index:1000;
+  justify-content:center;
+  align-items:center;
+  padding:15px
+}
+
+.gallery-box{
+  background:white;
+  width:100%;
+  max-width:850px;
+  max-height:95vh;
+  overflow-y:auto;
+  border-radius:12px;
+  padding:20px;
+  position:relative
+}
+
+.close-gallery{
+  position:absolute;
+  top:10px;
+  right:10px;
+  font-size:25px;
+  padding:7px 14px;
+  z-index:2
+}
+
+.gallery-main{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:10px;
+  margin-top:35px
+}
+
+.gallery-main img{
+  width:75%;
+  height:400px;
+  object-fit:contain;
+  background:#f2f2f2;
+  border-radius:8px
+}
+
+.arrow{
+  font-size:25px;
+  padding:12px;
+  min-width:45px
+}
+
+.thumbnails{
+  display:flex;
+  justify-content:center;
+  gap:10px;
+  flex-wrap:wrap;
+  margin-top:15px
+}
+
+.thumbnails img{
+  width:75px;
+  height:75px;
+  object-fit:cover;
+  border:2px solid #ddd;
+  border-radius:6px;
+  cursor:pointer
+}
+
+.thumbnails img.active{
+  border:3px solid black
+}
+
+.gallery-info{text-align:center;margin-top:20px}
+
+@media(max-width:600px){
+  .gallery-main img{height:280px}
+  .gallery-box{padding:12px}
+  .thumbnails img{width:60px;height:60px}
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h1>AB SITE</h1>
+  <a href="#cart">CART (<span id="cartCount">0</span>)</a>
+</header>
+
+<section class="hero">
+  <h2>SHOP ONLINE</h2>
+  <p>Find your next favourite outfit.</p>
+  <button onclick="document.getElementById('shop').scrollIntoView({behavior:'smooth'})">
+    SHOP NOW
+  </button>
+</section>
+
+<main>
+  <h2 id="shop">Our Products</h2>
+  <p id="status">Loading products...</p>
+  <div class="products" id="products"></div>
+
+  <section class="cart" id="cart">
+    <h2>Your Cart</h2>
+    <div id="cartItems">Your cart is empty.</div>
+    <h3 id="cartTotal">Total: $0.00</h3>
+    <p>Contact the store owner to arrange your order and payment.</p>
+  </section>
+</main>
+
+<footer>AB SITE — Shop Online</footer>
+
+<!-- PRODUCT GALLERY -->
+<div class="gallery-overlay" id="gallery">
+  <div class="gallery-box">
+
+    <button class="close-gallery" id="closeGallery">✕</button>
+
+    <div class="gallery-main">
+      <button class="arrow" id="prevImage">❮</button>
+      <img id="mainImage" src="" alt="Product picture">
+      <button class="arrow" id="nextImage">❯</button>
+    </div>
+
+    <div class="thumbnails" id="thumbnails"></div>
+
+    <div class="gallery-info">
+      <h2 id="galleryName"></h2>
+      <h3 id="galleryPrice"></h3>
+      <p id="galleryDescription"></p>
+    </div>
+
+  </div>
+</div>
+
+<script type="module">
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+
+const SUPABASE_URL = 'https://evvhvoojohljpgbbtdch.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_djov-w33xQNNcr7e6nHl1A_J8Mz9th2';
+
+const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+
+let cart = [];
+let currentImages = [];
+let currentIndex = 0;
+
+const gallery = document.getElementById('gallery');
+
+function showImage(index){
+  if(!currentImages.length) return;
+
+  currentIndex = (index + currentImages.length) % currentImages.length;
+
+  document.getElementById('mainImage').src = currentImages[currentIndex];
+
+  const thumbnails = document.getElementById('thumbnails');
+  thumbnails.innerHTML = '';
+
+  currentImages.forEach((image,i)=>{
+    const thumb = document.createElement('img');
+    thumb.src = image;
+    thumb.alt = 'Product picture ' + (i+1);
+
+    if(i === currentIndex) thumb.classList.add('active');
+
+    thumb.onclick = ()=>showImage(i);
+
+    thumbnails.appendChild(thumb);
+  });
+}
+
+function openGallery(product){
+  currentImages = (product.images || []).filter(Boolean);
+
+  if(!currentImages.length){
+    currentImages = ['https://placehold.co/600x600?text=AB+SITE'];
+  }
+
+  document.getElementById('galleryName').textContent = product.name;
+  document.getElementById('galleryPrice').textContent =
+    '$' + Number(product.price).toFixed(2);
+
+  document.getElementById('galleryDescription').textContent =
+    product.description || '';
+
+  showImage(0);
+
+  gallery.style.display = 'flex';
+}
+
+document.getElementById('closeGallery').onclick = ()=>{
+  gallery.style.display = 'none';
+};
+
+gallery.onclick = (event)=>{
+  if(event.target === gallery){
+    gallery.style.display = 'none';
+  }
+};
+
+document.getElementById('prevImage').onclick = ()=>{
+  showImage(currentIndex - 1);
+};
+
+document.getElementById('nextImage').onclick = ()=>{
+  showImage(currentIndex + 1);
+};
+
+document.addEventListener('keydown',(event)=>{
+  if(gallery.style.display === 'flex'){
+    if(event.key === 'Escape') gallery.style.display = 'none';
+    if(event.key === 'ArrowRight') showImage(currentIndex + 1);
+    if(event.key === 'ArrowLeft') showImage(currentIndex - 1);
+  }
+});
+
+async function loadProducts(){
+
+  const status = document.getElementById('status');
+
+  const {data,error} = await supabase
+    .from('products')
+    .select('*')
+    .order('created_at',{ascending:false});
+
+  if(error){
+    status.textContent = 'Could not load products. Check your Supabase settings.';
+    console.error(error);
+    return;
+  }
+
+  status.textContent = data.length ? '' : 'New products coming soon!';
+
+  const area = document.getElementById('products');
+  area.innerHTML = '';
+
+  data.forEach(product=>{
+
+    const sizes = product.sizes || [];
+    const images = product.images || [];
+
+    const card = document.createElement('article');
+    card.className = 'product';
+
+    const img = document.createElement('img');
+    img.src = images[0] || 'https://placehold.co/600x600?text=AB+SITE';
+    img.alt = product.name;
+    img.onclick = ()=>openGallery(product);
+
+    const name = document.createElement('h3');
+    name.textContent = product.name;
+
+    const description = document.createElement('p');
+    description.textContent = product.description || '';
+
+    const price = document.createElement('p');
+    price.className = 'price';
+    price.textContent = '$' + Number(product.price).toFixed(2);
+
+    const view = document.createElement('button');
+    view.textContent = 'VIEW ALL PICTURES';
+    view.onclick = ()=>openGallery(product);
+
+    const sizeSelect = document.createElement('select');
+    sizeSelect.innerHTML = '<option value="">Choose size</option>';
+
+    sizes.forEach(size=>{
+      const option = document.createElement('option');
+      option.value = size;
+      option.textContent = size;
+      sizeSelect.appendChild(option);
+    });
+
+    const add = document.createElement('button');
+    add.textContent = 'ADD TO CART';
+
+    add.onclick = ()=>{
+      if(sizes.length && !sizeSelect.value){
+        alert('Please choose a size first.');
+        return;
+      }
+
+      cart.push({
+        name:product.name,
+        price:Number(product.price),
+        size:sizeSelect.value
+      });
+
+      renderCart();
+    };
+
+    card.append(img,name,description,price,view);
+
+    if(sizes.length) card.appendChild(sizeSelect);
+
+    card.appendChild(add);
+
+    area.appendChild(card);
+  });
+}
+
+function renderCart(){
+
+  document.getElementById('cartCount').textContent = cart.length;
+
+  const area = document.getElementById('cartItems');
+  area.innerHTML = '';
+
+  let total = 0;
+
+  if(!cart.length) area.textContent = 'Your cart is empty.';
+
+  cart.forEach((item,index)=>{
+
+    total += item.price;
+
+    const line = document.createElement('div');
+    line.className = 'cart-item';
+
+    const label = document.createElement('span');
+
+    label.textContent =
+      item.name +
+      (item.size ? ' — Size: ' + item.size : '') +
+      ' — $' + item.price.toFixed(2);
+
+    const remove = document.createElement('button');
+    remove.textContent = 'Remove';
+
+    remove.onclick = ()=>{
+      cart.splice(index,1);
+      renderCart();
+    };
+
+    line.append(label,remove);
+    area.appendChild(line);
+  });
+
+  document.getElementById('cartTotal').textContent =
+    'Total: $' + total.toFixed(2);
+}
+
+loadProducts();
+
+</script>
+</body>
+</html>
